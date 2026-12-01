@@ -16,6 +16,11 @@ Born from real pain on the [xpress-yourself-boutique](https://github.com/M3GA-MA
 | [`templates/qa/pre-merge-checklist.md`](templates/qa/pre-merge-checklist.md) | Pre-merge gate: run before opening any PR that touches catalog data. |
 | [`scripts/validate-catalog.mjs`](scripts/validate-catalog.mjs) | Node validator. Run locally or in CI. Catches dupes, broken image refs, swatch/name mismatches, orphan variants, missing fields. |
 | [`.github/workflows/validate-catalog.yml`](.github/workflows/validate-catalog.yml) | GitHub Actions workflow — drop into target repo to block bad merges. |
+| [`templates/infra/infra-brief.md`](templates/infra/infra-brief.md) | Kickoff brief for self-hosted infra (Pi-hole, routers, home-lab boxes): goal, hardware limits, design decisions, risks + rollback, security baseline, phases. |
+| [`templates/infra/network-spec.yaml`](templates/infra/network-spec.yaml) | Single source of truth for a small network: subnet, DHCP, DNS servers, hosts, services and who may reach them. |
+| [`templates/qa/infra-smoke-test.md`](templates/qa/infra-smoke-test.md) | Phase-exit smoke test for a DNS/network appliance: service, exposure, performance, clients, failure and rollback. |
+| [`scripts/validate-network.mjs`](scripts/validate-network.mjs) | Zero-deps validator for the network spec. Catches IP clashes, static IPs inside the DHCP range, dangling DNS references, port collisions, internet-exposed DNS, and committed secrets. |
+| [`.github/workflows/validate-network.yml`](.github/workflows/validate-network.yml) | GitHub Actions workflow that runs the network validator. |
 | [`.github/ISSUE_TEMPLATE/client-edit-batch.md`](.github/ISSUE_TEMPLATE/client-edit-batch.md) | Linear/GitHub issue template for client-edit batches. |
 
 ## How to use this on a new client
@@ -26,6 +31,13 @@ Born from real pain on the [xpress-yourself-boutique](https://github.com/M3GA-MA
 4. **Wire validation:** copy [`scripts/validate-catalog.mjs`](scripts/validate-catalog.mjs) into the project repo. Add `\"validate:catalog\": \"node scripts/validate-catalog.mjs\"` to `package.json`. Drop [`.github/workflows/validate-catalog.yml`](.github/workflows/validate-catalog.yml) into the project's `.github/workflows/`.
 5. **Ongoing edits:** every time the client requests a change, point them at [`templates/edits-intake/edit-request.md`](templates/edits-intake/edit-request.md). No edit gets started until the form is filled.
 6. **Pre-merge:** run [`templates/qa/pre-merge-checklist.md`](templates/qa/pre-merge-checklist.md) before opening any catalog PR.
+
+## How to use this on an infra project
+
+1. Copy [`templates/infra/infra-brief.md`](templates/infra/infra-brief.md) and [`templates/infra/network-spec.yaml`](templates/infra/network-spec.yaml) into a **private** project repo. They describe a real network.
+2. Fill the brief's design decisions and rollback plan before buying or flashing anything.
+3. Fill the spec, then run `node scripts/validate-network.mjs templates/infra/network-spec.yaml` until it exits 0.
+4. Run [`templates/qa/infra-smoke-test.md`](templates/qa/infra-smoke-test.md) at every phase exit.
 
 ## Sourcing from Saltcorn
 
