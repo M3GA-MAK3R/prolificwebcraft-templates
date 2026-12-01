@@ -202,7 +202,7 @@ function parseCIDR(cidr) {
   const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
   const network = (base & mask) >>> 0;
   const broadcast = (network | (~mask >>> 0)) >>> 0;
-  if (network !== base) return null; // host bits set, e.g. 10.0.0.5/24
+  if (network !== base) return null; // host bits set, e.g. 192.168.50.5/24
   return { network, broadcast, contains: (n) => n > network && n < broadcast };
 }
 
