@@ -1,0 +1,80 @@
+# ============================================================================
+# network-spec.yaml — single source of truth for a small self-hosted network
+# ----------------------------------------------------------------------------
+# Copy into the PROJECT repo (keep that repo PRIVATE: it holds real addresses).
+# Validate with:  node scripts/validate-network.mjs path/to/network-spec.yaml
+#
+# Every value below is an EXAMPLE (192.168.50.0/24, example hostnames).
+# Replace them; leave the structure. Never put passwords, keys or tokens here:
+# the validator fails on fields that look like secrets.
+# ============================================================================
+
+network:
+  name: example-home
+  subnet: 192.168.50.0/24
+  gateway: 192.168.50.1
+  dhcp_server: gateway          # gateway | <host id>  (who hands out addresses)
+  dhcp_range: 192.168.50.100-192.168.50.199
+  dns_servers: [dns1]           # host ids clients should use, in order
+  dns_fallback: 9.9.9.9         # optional; empty = no fallback (blocking can't be bypassed)
+
+hosts:
+  - id: gateway
+    role: router
+    hostname: router
+    ip: 192.168.50.1
+    connection: wired
+    notes: Upstream ISP box in front; UPnP off, WPS off
+
+  - id: dns1
+    role: dns
+    hostname: pihole
+    ip: 192.168.50.53           # static or DHCP reservation, OUTSIDE dhcp_range
+    connection: wired
+    os: Raspberry Pi OS Lite 32-bit
+    tailscale: true
+    services:
+      - name: pihole-dns
+        port: 53
+        proto: udp
+        expose: [lan, tailnet]
+      - name: pihole-dns-tcp
+        port: 53
+        proto: tcp
+        expose: [lan, tailnet]
+      - name: pihole-admin
+        port: 443
+        proto: tcp
+        expose: [tailnet]       # admin UI never on plain LAN
+      - name: ssh
+        port: 22
+        proto: tcp
+        expose: [tailnet]
+
+  - id: workstation
+    role: client
+    hostname: desktop
+    ip: dhcp
+    connection: wired
+    tailscale: true
+
+  - id: iot-camera-1
+    role: iot
+    hostname: camera-1
+    ip: dhcp
+    connection: wifi-2.4
+    notes: Vendor cloud device; check its domains are not blocked after cutover
+
+# Domains that must never be blocked (vendor clouds, alarm/monitoring, banking).
+allowlist:
+  - example-alarm-vendor.com
+
+# Blocklists (Pi-hole "adlists"). Keep the count small on low-RAM hardware.
+# Quote URLs: the zero-deps parser reads an unquoted "https:" as a key.
+blocklists:
+  - "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+
+# exposure vocabulary for services[].expose:
+#   lan      = reachable from the home subnet
+#   tailnet  = reachable only over Tailscale
+#   internet = port-forwarded at the router (validator warns: justify it in the brief)
