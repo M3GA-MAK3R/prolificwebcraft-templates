@@ -39,47 +39,28 @@ Born from real pain on the [xpress-yourself-boutique](https://github.com/M3GA-MA
 3. Fill the spec, then run `node scripts/validate-network.mjs templates/infra/network-spec.yaml` until it exits 0.
 4. Run [`templates/qa/infra-smoke-test.md`](templates/qa/infra-smoke-test.md) at every phase exit.
 
-## Sourcing from Saltcorn
+## Sourcing catalog data
 
-For live ProlificWebCraft engagements, the CRM-of-record is **Saltcorn**
-(deployed on the VPS, reachable at `saltcorn.smartmortal.net`). Client and
-catalog data are exported from Saltcorn into the client repo on demand.
+Client records live in the ProlificWebCraft CRM, which is private and not
+documented here. Catalog data comes from the client, or from whatever system
+they already use. However you get it, convert it into the YAML catalog spec and
+validate it before it lands in the client repo:
 
-1. Store per-client Saltcorn credentials in `/root/.hermes/clients/<slug>/.env`
-   (`SALTCORN_BASE_URL`, `SALTCORN_API_TOKEN`, `SALTCORN_TABLE`).
-2. Export the table. Two verified paths:
-
-   **Via Saltcorn REST API** (`/api/<table>/`, Bearer-token auth — a 401 means
-   the path exists but the token is missing; a 404 means the table name is
-   wrong):
-
-   ```bash
-   source /root/.hermes/clients/<slug>/.env
-   curl -sH "Authorization: Bearer $SALTCORN_API_TOKEN" \
-     "$SALTCORN_BASE_URL/api/$SALTCORN_TABLE/" > /tmp/catalog.json
-   ```
-
-   **Via Postgres directly** (Saltcorn's own DB on the VPS; relation names
-   append `table` — a table named `catalog` appears as `catalogtable`,
-   verify with `\dt`):
-
-   ```bash
-   docker exec saltcorn-postgres psql -U saltcorn -d saltcorn \
-     -c "COPY (SELECT json_agg(row_to_json(t)) FROM ${SALTCORN_TABLE}table) TO STDOUT WITH CSV" \
-     > /tmp/catalog.json
-   ```
-
-3. Convert the JSON to the YAML catalog spec following the export rules below,
-   then validate:
+1. Export the client's product data (spreadsheet, platform export, or JSON).
+2. Convert it to [`templates/catalog-spec/catalog-spec.yaml`](templates/catalog-spec/catalog-spec.yaml)
+   following the export rules below, then validate:
 
    ```bash
    node scripts/validate-catalog.mjs templates/catalog-spec/catalog-spec.yaml --images public
    ```
 
-4. In CI, the [`validate-catalog.yml`](.github/workflows/validate-catalog.yml)
+3. In CI, the [`validate-catalog.yml`](.github/workflows/validate-catalog.yml)
    workflow runs the validator directly against the checked-in
    `templates/catalog-spec/catalog-spec.yaml` on every push and catalog PR —
    a bad catalog can't merge.
+
+Keep API tokens and other credentials out of the repo. Store them in your
+secrets manager or a local `.env` that is gitignored.
 
 **Export rules** (enforced by the validator):
 
